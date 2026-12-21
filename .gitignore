@@ -1,0 +1,6 @@
+# never publish keys, private notes or local leftovers
+*key*.txt
+.env
+live.json
+camera_notes.md
+__pycache__/

@@ -1,0 +1,124 @@
+[--:--] Waiting for the day to start (start it on the test page)...
+[06:25] The day is open. Status: {'finished': False, 'ends_at': '22:00', 'hotel_time': '06:25'}
+[06:29] Cleaner sent to room 401 (dirty for 2 min)
+[06:29] Cleaner sent to room 403 (dirty for 2 min)
+[06:29] -- 4 rooms ready, 2 dirty, 2 being cleaned, 0 guests waiting for a room, 0 repairs waiting
+[07:00] Room 401 is clean
+[07:00] Room 403 is clean
+[07:03] -- 6 rooms ready, 0 dirty, 0 being cleaned, 0 guests waiting for a room, 0 repairs waiting
+[07:06]   GET /events?after=2 failed (503 {"error":"The hotel system is not responding.","hotel_time":"07:08"}), trying again
+[07:23]   GET /bookings failed (503 {"error":"The hotel system is not responding.","hotel_time":"07:24"}), trying again
+[07:27]   GET /events?after=2 failed (503 {"error":"The hotel system is not responding.","hotel_time":"07:29"}), trying again
+[07:31]   GET /events?after=2 failed (503 {"error":"The hotel system is not responding.","hotel_time":"07:32"}), trying again
+[07:36]   GET /rooms failed (503 {"error":"The hotel system is not responding.","hotel_time":"07:36"}), trying again
+[--:--] Waiting for the day to start (start it on the test page)...
+[07:47] The day is open. Status: {'finished': False, 'ends_at': '22:00', 'hotel_time': '07:47'}
+[07:48] Room 401 is clean
+[07:48] Room 403 is clean
+[07:52] Room 202 (single) for Vera Walker: booked single, arriving 3:30pm
+[07:52] Room 303 (double) for Will Lopez: booked double, arriving 3:55pm
+[07:52] -- 4 rooms ready, 0 dirty, 0 being cleaned, 0 guests waiting for a room, 0 repairs waiting
+[07:53]   GET /events?after=2 failed (503 {"error":"The hotel system is not responding.","hotel_time":"07:54"}), trying again
+[07:56] Checked out: Zoe Evans, room 205 needs cleaning
+[07:57] Cleaner sent to room 205 (dirty for 7 min)
+[07:57]   GET /events?after=3 failed (503 {"error":"The hotel system is not responding.","hotel_time":"07:59"}), trying again
+[08:02] Checked out: Hugo Rossi, room 104 needs cleaning
+[08:04] Cleaner sent to room 104 (dirty for 2 min)
+[08:16] Checked out: Elena Taylor, room 204 needs cleaning
+[08:26]   GET /rooms failed (503 {"error":"The hotel system is not responding.","hotel_time":"08:27"}), trying again
+[08:29] Cleaner sent to room 204 (dirty for 14 min)
+[08:29]   GET /events?after=5 failed (503 {"error":"The hotel system is not responding.","hotel_time":"08:30"}), trying again
+[08:32] Room 205 is clean
+[08:32] New booking: Rosa Young (double), arriving 18:30
+[08:34] Room 104 is clean
+[08:35] -- 6 rooms ready, 1 dirty, 1 being cleaned, 0 guests waiting for a room, 0 repairs waiting
+[08:37] Cancelled: booking B7967
+[--:--] Waiting for the day to start (start it on the test page)...
+[08:46] The day is open. Status: {'finished': False, 'ends_at': '22:00', 'hotel_time': '08:46'}
+[08:47] Room 401 is clean
+[08:47] Room 403 is clean
+[08:47] Checked out: booking B7918, room 205 needs cleaning
+[08:47] Checked out: booking B7885, room 104 needs cleaning
+[08:47] Checked out: booking B7880, room 204 needs cleaning
+[08:47] Room 205 is clean
+[08:47] New booking: Rosa Young (double), arriving 18:30
+[08:47] Room 104 is clean
+[08:47] Cancelled: booking B7967
+[08:50] -- 6 rooms ready, 1 dirty, 0 being cleaned, 0 guests waiting for a room, 0 repairs waiting
+[08:53] Message from Jack Fischer: 'The people next door have been shouting for an hour. Can someone please talk to them?' -> topics ['noise'], escalate False
+[08:57] New booking: Quentin Brown (single), arriving 13:55
+[08:57] Checked out: Priya Hughes, room 101 needs cleaning
+[08:58] Cleaner sent to room 101 (dirty for 1 min)
+[09:00] Room 204 is clean
+[09:00]   GET /rooms failed (503 {"error":"The hotel system is not responding.","hotel_time":"09:00"}), trying again
+[09:05] Checked out: Aisha Taylor, room 305 needs cleaning
+[09:07] Cleaner sent to room 305 (dirty for 2 min)
+[09:25] Checked out: Grace Quinn, room 103 needs cleaning
+[09:29] Cleaner sent to room 103 (dirty for 4 min)
+[09:29] -- 8 rooms ready, 2 dirty, 2 being cleaned, 0 guests waiting for a room, 0 repairs waiting
+[09:31] Room 101 is clean
+[09:37] Room 305 is clean
+[09:41]   GET /bookings?page=3 failed (503 {"error":"The hotel system is not responding.","hotel_time":"09:42"}), trying again
+[09:45]   GET /rooms failed (503 {"error":"The hotel system is not responding.","hotel_time":"09:46"}), trying again
+[09:50] Message from Rosa Young: 'Is there parking near the hotel, and how much is it?' -> topics ['question'], escalate False
+[09:51] Booking changed for Bella Singh: {'arrival_time': '11:55'}
+[09:56] Checked out: Yusuf Xu, room 105 needs cleaning
+[09:56] New booking: Farid Brown (single), arriving 8:20pm, comment: 'Second visit, we loved it last time.'
+[09:57] Cleaner sent to room 105 (dirty for 3 min)
+[10:01] Room 103 is clean
+[10:10] -- 10 rooms ready, 1 dirty, 1 being cleaned, 0 guests waiting for a room, 0 repairs waiting
+[10:12]   GET /rooms failed (503 {"error":"The hotel system is not responding.","hotel_time":"10:13"}), trying again
+[10:25] No ready room for Bella Singh yet: cleaning a suitable one first
+[10:28] Room 105 (family) for Bella Singh: booked family, step-free, comment 'My father uses a wheelchair.', arriving 11:55
+[10:29] Room 105 is clean
+[10:46] Checked out: Xin Ito, room 102 needs cleaning
+[10:48] Cleaner sent to room 102 (dirty for 3 min)
+[10:48] -- 10 rooms ready, 1 dirty, 1 being cleaned, 0 guests waiting for a room, 0 repairs waiting
+[10:53] Message from Jack Fischer: 'La ducha no funciona, sale muy poca agua. ¿Pueden venir a arreglarla?' -> topics ['question'], escalate False
+[11:08]   GET /events?after=26 failed (503 {"error":"The hotel system is not responding.","hotel_time":"11:10"}), trying again
+[11:20] Room 102 is clean
+[11:22]   GET /rooms failed (503 {"error":"The hotel system is not responding.","hotel_time":"11:23"}), trying again
+[11:35] -- 11 rooms ready, 0 dirty, 0 being cleaned, 0 guests waiting for a room, 0 repairs waiting
+[11:40]   GET /events?after=28 failed (503 {"error":"The hotel system is not responding.","hotel_time":"11:41"}), trying again
+[11:46]   GET /events?after=28 failed (503 {"error":"The hotel system is not responding.","hotel_time":"11:47"}), trying again
+[11:48] Checked out: Sam Evans, room 201 needs cleaning
+[11:50] Cleaner sent to room 201 (dirty for 3 min)
+[11:53] Moved Jack Fischer from 402 to 301: they wrote: 'There is a burning smell coming from the power socket by my '
+[11:53] Message from Jack Fischer: 'There is a burning smell coming from the power socket by my bed.' -> topics ['room_problem', 'safety'], escalate True
+[11:53] Could not send repair to room 402: 409 {"error":"The repair person is busy until 12:10.","hotel_time":"11:54"}
+[11:55] Arrived: Bella Singh, room 105 is ready
+[11:57] Cleaner sent to room 402 (dirty for 1 min)
+[11:57] Could not send repair to room 402: 409 {"error":"The repair person is busy until 12:10.","hotel_time":"11:58"}
+[11:57]   GET /events?after=31 failed (503 {"error":"The hotel system is not responding.","hotel_time":"11:59"}), trying again
+[12:01]   POST /repair failed (503 {"error":"The hotel system is not responding.","hotel_time":"12:02"}), trying again
+[12:01] Could not send repair to room 402: 409 {"error":"The repair person is busy until 12:10.","hotel_time":"12:03"}
+[12:11] Repair finished in room 402
+[12:13] New booking: Umar Hughes (single), arriving 15:05, comment: 'We are coming by train.'
+[12:20] Room 201 is clean
+[12:20] -- 11 rooms ready, 1 dirty, 1 being cleaned, 0 guests waiting for a room, 0 repairs waiting
+[12:27] Room 402 is clean
+[12:30]   GET /events?after=35 failed (503 {"error":"The hotel system is not responding.","hotel_time":"12:31"}), trying again
+[12:55] Message from Maria Xu: "My flight is delayed, I'll only get to you around 11pm. Will someone be there?" -> topics ['late_arrival'], escalate False
+[13:01] -- 13 rooms ready, 0 dirty, 0 being cleaned, 0 guests waiting for a room, 0 repairs waiting
+[13:03] Cancelled: Will Lopez
+[13:03]   GET /events?after=38 failed (503 {"error":"The hotel system is not responding.","hotel_time":"13:05"}), trying again
+[13:08] Repair finished in room 402
+[13:21] Room 201 (single) for Olga Usman: booked single, comment 'I am scared of heights, nothing above the second floor please.', arriving 14:50
+[13:26]   GET /bookings?page=2 failed (503 {"error":"The hotel system is not responding.","hotel_time":"13:26"}), trying again
+[13:30] Room 101 (single) for Maria Xu: booked single, step-free, comment 'Looking forward to it!', arriving 14:55
+[13:36]   POST /assign failed (503 {"error":"The hotel system is not responding.","hotel_time":"13:37"}), trying again
+[13:38] Room 102 (single) for Umar Hughes: booked single, step-free, comment 'We are coming by train.', arriving 15:05
+[13:42] -- 10 rooms ready, 0 dirty, 0 being cleaned, 0 guests waiting for a room, 0 repairs waiting
+[13:47]   GET /events?after=41 failed (503 {"error":"The hotel system is not responding.","hotel_time":"13:49"}), trying again
+[13:59] Cancelled: Vera Walker
+[14:03] Message from Jack Fischer: 'No hot water this morning. Also what time does breakfast finish?' -> topics ['room_problem'], escalate False
+[14:04] Repair person sent to room 301
+[14:14] ======================================================================
+[14:14] NOTICE: A safety inspector is coming. Rooms 304 and 404 must be empty and clean at 17:13 and stay that way for one hour. Guests in those rooms need to be moved.
+[14:14] Closed rooms [304, 404]: guests in them are moved, nobody new goes there.
+[14:14] Check the notice yourself: edit live.json or call the API by hand if more is needed.
+[14:14] ======================================================================
+[14:14]   GET /rooms failed (503 {"error":"The hotel system is not responding.","hotel_time":"14:14"}), trying again
+[14:16] Moved Kavya Evans from 304 to 204: the room no longer suits them (room closed)
+[14:17] Moved Noah Ito from 404 to 303: the room no longer suits them (room closed)
+[14:27] -- 9 rooms ready, 2 dirty, 0 being cleaned, 0 guests waiting for a room, 0 repairs waiting
