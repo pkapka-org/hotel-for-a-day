@@ -163,3 +163,167 @@ What changed between them:
   the notice period ends.
 
 The logs of every day are in `logs/` (`practice1_*`, `practice2_*`, `practice3_*`).
+
+---
+
+# Version 2: plan ahead, keep spare rooms, stay in the flow band
+
+`hotel.py` above is exactly what ran on the final day (tag `v1-final-run`, 92/100). Version 2
+is what I built afterwards, from what that day taught me. One guest, Rosa Singh, was left
+without a room: she needed one of the six bigger rooms on floors 1-2, all six were taken,
+and one of them was held by a guest with no special needs who could have moved upstairs.
+`hotel.py` decides one guest at a time and never revisits a decision, so it could not see
+that one justified move would have saved her.
+
+Run it the same way:
+
+```bash
+python3 hotel_v2.py
+```
+
+It is `hotel.py` plus four new parts. Everything else (messages, Gemini, repairs, the
+notice, `live.json`, the API by hand) is unchanged and inherited.
+
+## 1. A planner that searches, with backtracking (`planner.py`)
+
+Every pass, the whole day is planned on a scratch copy before anything is done:
+
+- **The tree.** One level per guest, hardest to place first (fewest fitting rooms). Each
+  branch gives the guest one fitting room, or no room. Depth-first search with
+  backtracking: when a branch can't beat the best plan found so far, it is cut.
+- **What "best" means.** Plans are compared on a tuple, left to right (lexicographic):
+  1. guests left without a room (fewest)
+  2. moves of staying guests (fewest: moves cost points)
+  3. spare rooms short of the forecast (see part 2)
+  4. comfort cost: `hotel.py`'s own room score (waste, floor wishes, named rooms)
+- **Pruning.** Kuhn's maximum matching (augmenting paths) gives the fewest guests any plan
+  must leave out, exactly; branches that leave out more are cut at once. Each part of the
+  tuple can only get worse deeper down, so a branch whose lower bound can't beat the best
+  is cut too.
+- **A budget.** At most 0.2 s and 500,000 branches per pass; the best plan found so far is
+  used. Only the plan's *next* steps are carried out, and the whole day is planned again on
+  the next pass, because bookings, notices and cleaning change it (receding horizon).
+- **The swap.** An augmenting path is exactly the move that would have saved Rosa: room 204
+  fits Rosa; its guest fits room 303; so move that guest to 303 and give Rosa 204.
+
+**Carrying the plan out safely** (`hotel_v2.py`, `plan_rooms`):
+
+- A staying guest is moved only when their room no longer fits (closed, or a rule changed),
+  or when the plan needs their room for a guest who has *no other room*, checked again
+  against the live room list right before the move.
+- Rooms promised to guests not here yet are re-promised when the room is closed, or when
+  the plan gives it to someone who needs it sooner. This runs before any move.
+- If the planned room is not ready yet, `hotel.py`'s own choice is used, but never a room
+  the plan gives to someone else, so a fallback can't break a swap in progress.
+
+## 2. Spare rooms from a learned forecast (`forecast.py`)
+
+Empty, clean rooms are what keep the hotel flexible: a late step-free booking or a sudden
+closure has somewhere to go at once. But an empty room is also a room not given to anyone,
+so the number kept spare is learned, not guessed:
+
+- `forecast.py` reads the logs of the real days in `logs/` and counts bookings made *during*
+  the day that needed floor 1 (step-free) or a family room, by half hour.
+- A Gamma-Poisson model (a Poisson rate with a prior of half a booking per day, worth one
+  day of data) gives the expected number of such bookings still to come from any time.
+- Spare rooms to keep = the smallest *r* with P(more than *r* such bookings) ≤ 30%, at most 2.
+- Learned from the 4 real days: keep 1 spare floor-1 room until about 08:00 and 1 spare
+  family room until about 12:00, then none (later bookings never came).
+
+```bash
+python3 forecast.py      # learn again from logs/*.txt, writes forecast.json and prints the table
+```
+
+Honest scale: this is a small statistical model learned from 4 days of logs, not a large
+ML system. It is the right size for the data there is, and it gets better as days are added.
+Spare rooms are the *third* part of the tuple: keeping one never beats giving a guest a room.
+
+## 3. The flow band: where the hotel should stay
+
+The loop doesn't only react to events; it keeps the hotel inside a defined band, the way
+a thermostat keeps a room near its setpoint. The band (`FLOW_BAND` in `hotel_v2.py`):
+
+| Measure | Band | Lever that pulls it back |
+|---|---|---|
+| spare floor-1 rooms ready | ≥ forecast | cleaners to floor-1 rooms; the plan keeps one empty |
+| spare family rooms ready | ≥ forecast | cleaners to family rooms; the plan keeps one empty |
+| guests waiting for a room | ≤ 0 | cleaners to rooms a waiting guest fits |
+| dirty empty rooms | ≤ 3 | cleaners to the oldest dirty rooms |
+| oldest dirty room | ≤ 180 min | cleaners to rooms near the 4-hour limit |
+| urgent repairs waiting | ≤ 0 | the repair person goes to the urgent job first |
+
+Every pass, every measure is compared with the band. When one drifts out, the log says which
+and what is being done ("Flow out of band: spare floor 1 rooms ready 0 (band >= 1).
+Steering: cleaners to floor-1 rooms..."); when all are back, "Flow back in band". A full
+"-- flow" line is printed every few seconds. The cleaners are the main lever: their order is
+(rooms a waiting guest fits, rooms near the 4-hour limit, rooms restoring a spare count,
+then oldest first), and the middle two only apply while that measure is out of band.
+
+## 4. Tests
+
+```bash
+HOTEL_KEY=x python3 test_planner.py    # 7 checks: the swap, no move without reason, spare rooms, budget...
+python3 stress_test.py                 # both versions on 7 fake days, 3 rounds each (about 5 minutes)
+```
+
+`fake_hotel.py` now has stress days (`FAKE_DAY=...`):
+
+| Day | What it throws at the hotel |
+|---|---|
+| standard | the original test day |
+| crunch | Rosa Singh's day: every bigger floor-1 room taken, one by a guest with no special needs; floor 2 closes at 09:30 |
+| closures | two extra surprise notices: rooms 104-105 shut with half an hour's warning, 401-402 shut for an hour |
+| late_rush | five bookings made at short notice, three step-free or family |
+| flaky | a quarter of all requests fail |
+| repair_rush | six broken things in ninety minutes, two dangerous |
+| chaos | closures + late rush + repairs, with 15% of requests failing |
+
+Every run's full log is saved in `logs/stress/` (`<day>_<version>_<round>.txt`), and the
+results are in `logs/stress/summary.md`.
+
+## Stress results
+
+Both versions, 7 days, 3 rounds each, Gemini off. Averages, with each round in brackets.
+Full logs and every problem the fake hotel reported: `logs/stress/`.
+
+| Day | Version | Guests left without a room | Moves | Problems | Guests lost (times) |
+|---|---|---|---|---|---|
+| standard | v1 | 1.0 (1, 1, 1) | 5.0 (5, 5, 5) | 1.0 (1, 1, 1) | Ivy Lam ×3 |
+| standard | v2 | 1.0 (1, 1, 1) | 4.0 (4, 4, 4) | 1.0 (1, 1, 1) | Max Ode ×3 |
+| crunch | v1 | 4.0 (4, 4, 4) | 5.0 (5, 5, 5) | 5.0 (5, 5, 5) | Ivy Lam ×3, Max Ode ×3, Rosa Singh ×3, Zoe King ×3 |
+| crunch | v2 | 2.0 (2, 2, 2) | 3.0 (3, 3, 3) | 5.0 (5, 5, 5) | Ivy Lam ×3, Max Ode ×3 |
+| closures | v1 | 2.0 (2, 2, 2) | 6.0 (6, 6, 6) | 3.0 (3, 3, 3) | Ivy Lam ×3, Max Ode ×3 |
+| closures | v2 | 2.0 (2, 2, 2) | 4.3 (5, 4, 4) | 3.0 (3, 3, 3) | Ivy Lam ×3, Max Ode ×3 |
+| late_rush | v1 | 4.3 (4, 5, 4) | 4.3 (4, 5, 4) | 5.3 (5, 6, 5) | Hana Sato ×3, Ivy Lam ×3, Lily Moss ×3, Max Ode ×3, Omar Diaz ×1 |
+| late_rush | v2 | 5.0 (5, 5, 5) | 3.3 (3, 3, 4) | 6.0 (6, 6, 6) | Hana Sato ×3, Ivy Lam ×3, Lily Moss ×3, Omar Diaz ×3, Max Ode ×2, Zoe King ×1 |
+| flaky | v1 | 1.0 (1, 1, 1) | 4.0 (4, 4, 4) | 1.0 (1, 1, 1) | Ivy Lam ×3 |
+| flaky | v2 | 1.0 (1, 1, 1) | 5.0 (5, 5, 5) | 1.0 (1, 1, 1) | Max Ode ×3 |
+| repair_rush | v1 | 1.0 (1, 1, 1) | 5.0 (5, 5, 5) | 1.0 (1, 1, 1) | Ivy Lam ×3 |
+| repair_rush | v2 | 1.0 (1, 1, 1) | 5.0 (5, 5, 5) | 1.0 (1, 1, 1) | Max Ode ×3 |
+| chaos | v1 | 6.7 (7, 7, 6) | 5.7 (6, 6, 5) | 7.7 (8, 8, 7) | Hana Sato ×3, Ivy Lam ×3, Lily Moss ×3, Max Ode ×3, Noor Haddad ×3, Pablo Ruiz ×3, Omar Diaz ×2 |
+| chaos | v2 | 7.0 (7, 7, 7) | 5.0 (5, 5, 5) | 8.0 (8, 8, 8) | Hana Sato ×3, Ivy Lam ×3, Lily Moss ×3, Max Ode ×3, Noor Haddad ×3, Omar Diaz ×3, Pablo Ruiz ×3 |
+
+**What this shows, honestly:**
+
+- **Better where it was built to be.** On the crunch day (the final day's problem: bigger
+  rooms on floors 1-2 run out), v2 leaves 2 guests without a room instead of 4, every round.
+  Rosa Singh gets a room through one justified move. That is the swap the final day needed.
+- **Fewer moves** on most days (crunch 3 vs 5, closures 4.3 vs 6, late rush 3.3 vs 4.3).
+- **Same** on standard, flaky and repair rush: one guest lost either way (the standard day has
+  one more double-room guest than open doubles by design). v1 loses Ivy Lam, v2 loses Max Ode.
+- **Slightly worse on late bookings** (late rush 5.0 vs 4.3, chaos 7.0 vs 6.7). The forecast
+  learned from 4 real days, which had almost no late step-free bookings, so after 10:00 it
+  keeps no spare floor-1 room, and Omar Diaz's booking at 10:02 finds none.
+- **Neither version** moves everyone off a closed floor in time on the crunch and closures
+  days: five guests must leave within 54 minutes, and two cleaners can't prepare five rooms
+  in that time. That is a staffing limit; the flow band flags it ("guests waiting" out of band).
+
+**Next improvements, from reading the logs:**
+
+1. A swap costs two cleanings (the room the moved guest goes into, then the room they leave).
+   On the standard day the swap for Max Ode was right but finished 31 minutes after he arrived.
+   The planner should count cleaning time, and start a swap earlier or not at all.
+2. A guest forced out of a closed room should not be put in a bigger room than they need when
+   the plan has a better fit being cleaned (Kai Holm, a single guest, went into double room 104).
+3. Spare-room targets need more real days of data, or a higher prior for late bookings.
+

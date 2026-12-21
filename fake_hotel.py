@@ -3,10 +3,22 @@
     python3 fake_hotel.py &
     HOTEL_BASE=http://127.0.0.1:8765/api/hotel/v1 HOTEL_KEY=test_key python3 hotel.py
 
+Stress days (FAKE_DAY=..., default "standard"); FAKE_PORT picks the port. stress_test.py runs
+hotel.py and hotel_v2.py through all of them and saves every log in logs/stress/.
+    standard     the original test day
+    crunch       Rosa Singh's day: every bigger floor-1 room is taken all day, one by a guest
+                 with no special needs, and a step-free guest with a child arrives at 09:00
+    closures     two surprise notices on top of the floor-2 leak: rooms 104-105 shut at 08:00
+                 with half an hour's warning, rooms 401-402 shut 10:30-11:30
+    late_rush    five bookings made at short notice, three of them step-free or family
+    flaky        a quarter of all requests fail (the old system "not responding")
+    repair_rush  six broken things reported in an hour and a half, two of them dangerous
+    chaos        closures + late_rush + repair_rush, with 15% of requests failing
+
 Field names follow the guide; answer shapes copy what the real hotel sent in practice.
 1 hotel minute = 0.2 s, day 06:00-12:00 (72 s). It prints what went wrong at the end.
 """
-import json, random, threading, time
+import json, os, random, threading, time
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs
 
@@ -47,6 +59,13 @@ def book(bid, guest, rtype, arrive, comment="", step_free=False, children=0):
                      "comment": comment, "arrival_time": hm(arrive)}
 
 
+def stay(bid, r, guest, out="23:59", **more):
+    bookings[bid] = {"booking_id": bid, "guest": guest, "room_type": rooms[r]["type"], "children": 0,
+                     "step_free": False, "nights": 1, "status": "in_house", "room": r, "comment": "",
+                     "checkout_due": out, **more}
+    rooms[r]["occupied_by"] = bid
+
+
 # guests staying from last night
 for i, (r, out) in enumerate([(103, 420), (104, 480), (201, 450), (305, 540), (402, 510), (101, 600)]):
     bid = f"S{i}"
@@ -83,6 +102,53 @@ SCRIPT = [  # (minute, action)
     (600, lambda: ev("message.received", {"message_id": "M6", "booking_id": "B10", "text": "Our flight is delayed, we will arrive late"})),
 ]
 
+DAY = os.environ.get("FAKE_DAY", "standard")
+FAIL_RATE = 0.03
+CLOSED = {r: (600, END) for r in range(201, 206)}      # room -> (closed from, until): the floor-2 leak
+
+
+def notice(text):
+    return lambda: ev("notice", {"text": text})
+
+
+def late(bid, guest, rtype, arrive, comment="", **more):
+    return lambda: (book(bid, guest, rtype, arrive, comment, **more), ev("booking.created", dict(bookings[bid])))
+
+
+def message(mid, bid, text):
+    return lambda: ev("message.received", {"message_id": mid, "booking_id": bid, "text": text})
+
+
+if DAY == "crunch":
+    bookings["S0"].update(checkout_due="23:59", step_free=True, comment="I use a wheelchair")
+    bookings["S1"].update(checkout_due="23:59")
+    stay("S6", 105, "Hugo Family", step_free=True, children=2)
+    bookings["B5"]["step_free"] = False
+    book("B20", "Rosa Singh", "double", 540, "I walk with crutches and I bring my little boy",
+         step_free=True, children=1)
+if DAY in ("closures", "chaos"):
+    SCRIPT += [(450, notice("Burst pipe: rooms 104 and 105 are out of service from 08:00. Move any guests out.")),
+               (560, notice("Rooms 401 and 402 must be empty for an inspection at 10:30 and stay that way for one hour."))]
+    CLOSED.update({104: (480, END), 105: (480, END), 401: (630, 690), 402: (630, 690)})
+if DAY in ("late_rush", "chaos"):
+    SCRIPT += [(500, late("B21", "Noor Haddad", "family", 540, "Three of us, and my mother uses a wheelchair", step_free=True)),
+               (520, late("B22", "Pablo Ruiz", "double", 565, "", step_free=True)),
+               (560, late("B23", "Hana Sato", "family", 600, "We are two adults and our son")),
+               (600, late("B24", "Omar Diaz", "single", 640, "Ground floor please, I have a bad knee", step_free=True)),
+               (640, late("B25", "Lily Moss", "family", 680))]
+if DAY in ("repair_rush", "chaos"):
+    SCRIPT += [(395, message("R1", "S1", "The shower won't drain and the bathroom is flooding")),
+               (405, message("R2", "S2", "The light in my room keeps flickering")),
+               (415, message("R3", "S4", "There are sparks coming from the kettle socket!")),
+               (430, message("R4", "S5", "The window won't close")),
+               (445, message("R5", "S3", "The toilet is blocked")),
+               (460, message("R6", "S2", "I smell gas near the heater, it's getting stronger"))]
+if DAY == "flaky":
+    FAIL_RATE = 0.25
+if DAY == "chaos":
+    FAIL_RATE = 0.15
+SCRIPT.sort(key=lambda x: x[0])
+
 
 def tick():
     global repairing
@@ -118,9 +184,10 @@ def tick():
                 elif m >= arr + 30:
                     b["status"] = "left"
                     problems.append(f"{b['guest']} left without a room (room {r})")
-    for b in bookings.values():                     # floor 2 closed from 10:00
-        if m >= 600 and b["status"] == "in_house" and b["room"] and b["room"] // 100 == 2:
-            problems.append(f"{b['guest']} still on floor 2 after 10:00")
+    for b in bookings.values():                     # nobody in a closed room once it is closed
+        r = b["room"]
+        if b["status"] == "in_house" and r in CLOSED and CLOSED[r][0] <= m < CLOSED[r][1]:
+            problems.append(f"{b['guest']} still in closed room {r} at {hm(CLOSED[r][0])}")
 
 
 class H(BaseHTTPRequestHandler):
@@ -146,7 +213,7 @@ class H(BaseHTTPRequestHandler):
         if self.headers.get("Authorization") != "Bearer test_key":
             self.send(401, {"error": "bad key"})
             return False
-        if random.random() < 0.03:
+        if random.random() < FAIL_RATE:
             self.send(503, {"error": "The hotel system is not responding."})
             return False
         return True
@@ -192,6 +259,8 @@ class H(BaseHTTPRequestHandler):
                     log.append(f"{m} MOVE {b['guest']} {b['room']} -> {r}")
                     rooms[b["room"]].update(occupied_by=None, clean=False)
                     rooms[r]["occupied_by"] = b["booking_id"]
+                if r in CLOSED and CLOSED[r][0] <= now() < CLOSED[r][1]:
+                    problems.append(f"{b['guest']} given closed room {r}")
                 b["room"] = r
                 log.append(f"{m} assign {b['guest']} -> {r}")
                 return self.send(200, {"ok": True})
@@ -220,7 +289,7 @@ class H(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    srv = ThreadingHTTPServer(("127.0.0.1", 8765), H)
+    srv = ThreadingHTTPServer(("127.0.0.1", int(os.environ.get("FAKE_PORT", 8765))), H)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     T0 = time.time()
     while now() < END:
@@ -235,4 +304,9 @@ if __name__ == "__main__":
         print("== WHERE EVERYONE ENDED UP ==")
         for b in bookings.values():
             print(b["booking_id"], b["guest"], b["status"], b["room"])
+        left = [b["guest"] for b in bookings.values() if b["status"] == "left"]
+        moves = sum(1 for x in log if " MOVE " in x)
+        print("== SCORE ==")
+        print(f"day={DAY} guests_left_without_room={len(left)} moves={moves} "
+              f"problems={len(set(problems))} {'(' + ', '.join(left) + ')' if left else ''}")
     srv.shutdown()
