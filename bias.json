@@ -1,0 +1,55 @@
+{
+  "weights": {
+    "waste": 0.059,
+    "wait": 1.062,
+    "needs_cleaner": 0.006,
+    "scarcity": 0.066,
+    "floor1_spare": 0.063,
+    "wish": 0.093,
+    "keep": -0.384
+  },
+  "learned_weights": {
+    "waste": 0.059,
+    "wait": 1.062,
+    "needs_cleaner": 0.006,
+    "scarcity": 0.066,
+    "floor1_spare": 0.063,
+    "wish": 0.093,
+    "keep": -0.384
+  },
+  "kept": "learned",
+  "how": "imitation of the full search: 10536 decisions from 60 synthetic chaos days, averaged perceptron",
+  "agreement_with_search_on_new_days": {
+    "default_bias": 0.762,
+    "learned_bias": 0.776
+  },
+  "held_out_60_days": {
+    "default_bias_dive": 159.7,
+    "learned_bias_dive": 158.6,
+    "learned_bias_full_search": 143.9,
+    "parts": {
+      "default_dive": {
+        "lost": 1.12,
+        "stuck": 0.23,
+        "moves": 1.03,
+        "wait": 2.92,
+        "waste": 0.63
+      },
+      "learned_dive": {
+        "lost": 1.1,
+        "stuck": 0.23,
+        "moves": 1.05,
+        "wait": 2.17,
+        "waste": 1.02
+      },
+      "learned_search": {
+        "lost": 0.88,
+        "stuck": 0.25,
+        "moves": 1.53,
+        "wait": 2.58,
+        "waste": 0.73
+      }
+    }
+  },
+  "minutes": 0.5
+}

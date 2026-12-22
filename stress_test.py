@@ -1,4 +1,4 @@
-"""stress_test.py: run hotel.py (v1) and hotel_v2.py (v2) through every fake-hotel stress day.
+"""stress_test.py: run hotel.py (v1), hotel_v2.py (v2) and hotel_v3.py (v3) through every fake-hotel stress day.
 
     python3 stress_test.py                 every day, both versions, 3 rounds (about 5 minutes)
     python3 stress_test.py crunch chaos    only some days
@@ -24,14 +24,16 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "logs", "stress")
 DAYS = ["standard", "crunch", "closures", "late_rush", "flaky", "repair_rush", "chaos"]
-VERSIONS = {"v1": "hotel.py", "v2": "hotel_v2.py"}
-CODE = ["hotel.py", "hotel_v2.py", "planner.py", "forecast.py", "forecast.json", "fake_hotel.py"]
+VERSIONS = {"v1": "hotel.py", "v2": "hotel_v2.py", "v3": "hotel_v3.py"}
+CODE = ["hotel.py", "hotel_v2.py", "planner.py", "forecast.py", "forecast.json", "fake_hotel.py",
+        "hotel_v3.py", "brain.py", "bias.json"]
 
 
 def start(day, version, port, rnd):
     folder = tempfile.mkdtemp(prefix=f"stress_{day}_{version}_")
     for name in CODE:
-        shutil.copy(os.path.join(HERE, name), folder)
+        if os.path.exists(os.path.join(HERE, name)):
+            shutil.copy(os.path.join(HERE, name), folder)
     env = {**os.environ, "FAKE_DAY": day, "FAKE_PORT": str(port),
            "HOTEL_BASE": f"http://127.0.0.1:{port}/api/hotel/v1", "HOTEL_KEY": "test_key",
            "GEMINI_API_KEY": "", "GEMINI_KEY_FILE": os.devnull, "AZZURRO_KEYS": folder}
@@ -80,7 +82,7 @@ def summarize(days):
                       if re.match(r".+_v\d_\d+\.txt$", f)), key=lambda r: (r["round"], r["day"], r["version"]))
     results = [r for r in results if r["day"] in days]
     rounds = max((r["round"] for r in results), default=0)
-    lines = ["# Stress test: hotel.py (v1) vs hotel_v2.py (v2) on the fake hotel", "",
+    lines = ["# Stress test: hotel.py (v1), hotel_v2.py (v2), hotel_v3.py (v3) on the fake hotel", "",
              f"Every day was played {rounds} times per version, with Gemini off (keyword rules only).",
              "The fake hotel's timing and random failures vary between rounds, so the table shows",
              "averages, with each round's result in brackets. Full logs: one file per day, version and round.", "",
